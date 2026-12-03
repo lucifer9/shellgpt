@@ -1,8 +1,16 @@
 use anyhow::{bail, ensure};
 use std::ffi::OsString;
 
+pub const USAGE: &str = "usage:
+  sgpt [-c|--continue] [--] [prompt...]
+  sgpt ssh [ssh args...]
+  sgpt -h|--help
+  sgpt --version
+";
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
+    Help,
     Version,
     BootstrapSh,
     Local {
@@ -36,6 +44,10 @@ pub fn parse_strings(mut args: Vec<String>) -> anyhow::Result<Command> {
         });
     }
     match args[0].as_str() {
+        "-h" | "--help" => {
+            ensure!(args.len() == 1, "{} does not accept arguments", args[0]);
+            Ok(Command::Help)
+        }
         "--version" => {
             ensure!(args.len() == 1, "--version does not accept arguments");
             Ok(Command::Version)
@@ -44,15 +56,9 @@ pub fn parse_strings(mut args: Vec<String>) -> anyhow::Result<Command> {
             ensure!(args == ["bootstrap", "sh"], "usage: sgpt bootstrap sh");
             Ok(Command::BootstrapSh)
         }
-        "tunnel" => {
-            ensure!(
-                args.len() >= 2 && args[1] == "ssh",
-                "usage: sgpt tunnel ssh [ssh args...]"
-            );
-            Ok(Command::TunnelSsh {
-                ssh_args: args.split_off(2),
-            })
-        }
+        "ssh" => Ok(Command::TunnelSsh {
+            ssh_args: args.split_off(1),
+        }),
         "-c" | "--continue" => {
             args.remove(0);
             if args.first().is_some_and(|arg| arg == "--") {
@@ -83,6 +89,33 @@ pub fn parse_strings(mut args: Vec<String>) -> anyhow::Result<Command> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leading_help_flags_require_no_extra_arguments() {
+        for flag in ["-h", "--help"] {
+            assert_eq!(parse_strings(vec![flag.into()]).unwrap(), Command::Help);
+        }
+        let err = parse_strings(vec!["-h".into(), "extra".into()])
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("does not accept arguments"));
+    }
+
+    #[test]
+    fn ssh_subcommand_forwards_arguments() {
+        assert_eq!(
+            parse_strings(vec![
+                "ssh".into(),
+                "-p".into(),
+                "2222".into(),
+                "host".into()
+            ])
+            .unwrap(),
+            Command::TunnelSsh {
+                ssh_args: vec!["-p".into(), "2222".into(), "host".into()]
+            }
+        );
+    }
 
     #[test]
     fn only_leading_continue_flag_controls_mode() {

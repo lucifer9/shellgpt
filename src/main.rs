@@ -33,6 +33,10 @@ async fn main() {
 async fn run() -> anyhow::Result<i32> {
     let command = cli::parse_args(std::env::args_os().skip(1))?;
     match command {
+        cli::Command::Help => {
+            print!("{}", cli::USAGE);
+            Ok(0)
+        }
         cli::Command::Version => {
             println!("{}", env!("CARGO_PKG_VERSION"));
             Ok(0)

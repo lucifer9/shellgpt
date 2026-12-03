@@ -53,6 +53,7 @@ printf '日志内容' | sgpt
 sgpt -c "继续上一轮"
 printf '补充输入' | sgpt -c
 sgpt -- "-n 在 grep 中是什么意思？"
+sgpt --help
 sgpt --version
 ```
 
@@ -63,6 +64,7 @@ sgpt --version
 - 非 TTY stdin 为零字节时视为没有 stdin，不生成空 `Input:` 区块。
 - 空白 stdin 是有效内容，不会 trim。
 - prompt 以 `-` 开头时使用 `sgpt -- ...`；continue 中使用 `sgpt -c -- ...`。
+- 第一个参数恰好为 `ssh` 时会作为子命令。prompt 以这个词开头时，将整句加引号（如 `sgpt "ssh 端口转发怎么写"`），或使用 `sgpt -- ssh ...`；prompt 只有 `ssh` 一个词时使用 `sgpt -- ssh`。
 
 每个 Local Shell Session 最多有一个 current Conversation。Conversation 只包含完整 Turn，即一次 user input 与一次成功 assistant response：
 
@@ -96,17 +98,17 @@ ssh user@host 'command -v jq'
 ### 建立 Projection Tree
 
 ```sh
-sgpt tunnel ssh user@host-a
+sgpt ssh user@host-a
 
 # host-a 中：
 sgpt "分析当前主机"
-sgpt tunnel ssh user@host-b
+sgpt ssh user@host-b
 
 # host-b 中仍可使用：
 sgpt -c "继续分析"
 ```
 
-每次根 `sgpt tunnel ssh` 创建一个 **Origin Relay** 和一棵独立 **Projection Tree**。每个 Tunnel Hop 创建独立 **Projected Shell Session**，但 nested hop 不会创建或联邦新的 relay。
+每次根 `sgpt ssh` 创建一个 **Origin Relay** 和一棵独立 **Projection Tree**。每个 Tunnel Hop 创建独立 **Projected Shell Session**，但 nested hop 不会创建或联邦新的 relay。
 
 Origin Relay 是所有 projected Conversations 的唯一权威来源：
 
@@ -127,7 +129,7 @@ Projected Shell Session 生命周期为 `Pending -> Active -> Closing -> Removed
 
 `request_id` 是 Projected Shell Session 内的幂等键。transport failure 最多重试一次，并复用同一 request 文件和 ID：同 ID、同摘要返回已提交答案；同 ID、不同摘要返回 conflict。
 
-升级 sgpt 或修改 bootstrap 后，已建立的 Projected Shell Session 不会热更新。需要退出整棵旧 Projection Tree，并从本机重新运行根 `sgpt tunnel ssh`。
+升级 sgpt 或修改 bootstrap 后，已建立的 Projected Shell Session 不会热更新。需要退出整棵旧 Projection Tree，并从本机重新运行根 `sgpt ssh`。
 
 ### SSH policy
 

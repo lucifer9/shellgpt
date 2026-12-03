@@ -7,6 +7,18 @@ mod common;
 use common::{chat_response, private_runtime_dir, read_http_request, write_http_response};
 
 #[test]
+fn help_works_without_provider_configuration() {
+    let output = Command::new(env!("CARGO_BIN_EXE_sgpt"))
+        .arg("--help")
+        .env_clear()
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("sgpt ssh [ssh args...]"), "{stdout}");
+}
+
+#[test]
 fn local_binary_accepts_stdin_only_for_new_and_continue() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();

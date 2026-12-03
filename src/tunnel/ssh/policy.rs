@@ -37,7 +37,7 @@ impl ValidatedArgs {
 }
 
 pub(super) fn validate(args: &[String]) -> anyhow::Result<ValidatedArgs> {
-    ensure!(!args.is_empty(), "sgpt tunnel ssh requires a destination.");
+    ensure!(!args.is_empty(), "sgpt ssh requires a destination.");
     let mut destination_seen = false;
     let mut after_double_dash = false;
     let mut i = 0;
@@ -82,7 +82,7 @@ pub(super) fn validate(args: &[String]) -> anyhow::Result<ValidatedArgs> {
         destination_seen = true;
         i += 1;
     }
-    ensure!(destination_seen, "sgpt tunnel ssh requires a destination.");
+    ensure!(destination_seen, "sgpt ssh requires a destination.");
     Ok(ValidatedArgs {
         args: args.to_vec(),
     })

@@ -55,6 +55,7 @@ printf 'log content' | sgpt
 sgpt -c "continue the previous turn"
 printf 'additional input' | sgpt -c
 sgpt -- "what does -n mean in grep?"
+sgpt --help
 sgpt --version
 ```
 
@@ -65,6 +66,7 @@ Input rules:
 - When non-TTY stdin is zero bytes, it is treated as no stdin and no empty `Input:` block is generated.
 - Whitespace-only stdin is valid content and is not trimmed.
 - If the prompt starts with `-`, use `sgpt -- ...`; in continue mode, use `sgpt -c -- ...`.
+- `ssh` is a subcommand when it is the entire first argument. For prompts beginning with that word, quote the full prompt (e.g. `sgpt "ssh port forwarding examples"`) or use `sgpt -- ssh ...`. For the single-word prompt `ssh`, use `sgpt -- ssh`.
 
 Each Local Shell Session has at most one current Conversation. A Conversation contains only complete Turns, i.e. one user input and one successful assistant response:
 
@@ -98,17 +100,17 @@ If a dependency is missing, bootstrap prints `sgpt remote dependency missing: <n
 ### Establishing a Projection Tree
 
 ```sh
-sgpt tunnel ssh user@host-a
+sgpt ssh user@host-a
 
 # on host-a:
 sgpt "analyze the current host"
-sgpt tunnel ssh user@host-b
+sgpt ssh user@host-b
 
 # still usable on host-b:
 sgpt -c "continue the analysis"
 ```
 
-Each root `sgpt tunnel ssh` creates an **Origin Relay** and an independent **Projection Tree**. Each Tunnel Hop creates an independent **Projected Shell Session**, but nested hops do not create or federate a new relay.
+Each root `sgpt ssh` creates an **Origin Relay** and an independent **Projection Tree**. Each Tunnel Hop creates an independent **Projected Shell Session**, but nested hops do not create or federate a new relay.
 
 The Origin Relay is the single source of truth for all projected Conversations:
 
@@ -129,7 +131,7 @@ Projected Shell Session lifecycle is `Pending -> Active -> Closing -> Removed`:
 
 `request_id` is the idempotency key within a Projected Shell Session. Transport failures retry at most once and reuse the same request file and ID: same ID and same summary returns the committed answer; same ID and different summary returns a conflict.
 
-After upgrading sgpt or changing bootstrap, already established Projected Shell Sessions are not hot-reloaded. Exit the entire old Projection Tree and re-run root `sgpt tunnel ssh` from the local machine.
+After upgrading sgpt or changing bootstrap, already established Projected Shell Sessions are not hot-reloaded. Exit the entire old Projection Tree and re-run root `sgpt ssh` from the local machine.
 
 ### SSH policy
 

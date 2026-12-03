@@ -1,8 +1,10 @@
 pub fn stage1_script() -> String {
-    STAGE1_TEMPLATE.replace(
-        "__SGPT_SSH_CONTROLLED_OPTIONS__",
-        &super::ssh::policy::shell_controlled_arguments(),
-    )
+    STAGE1_TEMPLATE
+        .replace(
+            "__SGPT_SSH_CONTROLLED_OPTIONS__",
+            &super::ssh::policy::shell_controlled_arguments(),
+        )
+        .replace("__SGPT_USAGE__", crate::cli::USAGE)
 }
 
 const STAGE1_TEMPLATE: &str = r#"#!/bin/sh
@@ -70,7 +72,6 @@ _sgpt_context_json() {
 }
 _sgpt_ask() {
   _sgpt_mode=new
-  if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then printf 'usage: sgpt [-c|--continue] [prompt...]\n'; return 0; fi
   if [ "${1:-}" = -c ] || [ "${1:-}" = --continue ]; then _sgpt_mode=continue; shift; fi
   [ "${1:-}" = -- ] && shift
   _sgpt_instruction="$*"
@@ -141,7 +142,8 @@ _sgpt_tunnel_ssh() {
   return "$_sgpt_status"
 }
 sgpt() {
-  if [ "${1:-}" = tunnel ]; then shift; [ "${1:-}" = ssh ] || { printf 'usage: sgpt tunnel ssh [ssh args...]\n' >&2; return 1; }; shift; _sgpt_tunnel_ssh "$@"; return $?; fi
+  if [ "${1:-}" = ssh ]; then shift; _sgpt_tunnel_ssh "$@"; return $?; fi
+  if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then printf '%s' '__SGPT_USAGE__'; return 0; fi
   if [ "${1:-}" = --version ]; then printf '%s\n' "$SGPT_VERSION"; return 0; fi
   _sgpt_ask "$@"
 }

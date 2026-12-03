@@ -22,7 +22,7 @@ fn fake_ssh(temp: &tempfile::TempDir, body: &str) -> std::path::PathBuf {
 fn tunnel_command(path: &std::path::Path, port: u16) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_sgpt"));
     command
-        .args(["tunnel", "ssh", "host"])
+        .args(["ssh", "host"])
         .env("PATH", path)
         .env("SGPT_BASE_URL", "http://127.0.0.1:9")
         .env("SGPT_API_KEY", "key")

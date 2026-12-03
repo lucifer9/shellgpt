@@ -20,7 +20,18 @@ fn bootstrap_is_valid_posix_shell_without_secrets() {
     assert!(!script.contains("SGPT_API_KEY"));
     assert!(script.contains("/v1/session/activate"));
     assert!(script.contains("/v1/session/unregister"));
-    assert!(!script.contains("__SGPT_SSH_"));
+    assert!(!script.contains("__SGPT_"));
+}
+
+#[test]
+fn projected_help_prints_local_usage() {
+    let common = common_rc_body();
+    let output = Command::new("/bin/sh")
+        .args(["-c", &format!("{common}\nsgpt --help\n")])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stdout, crate::cli::USAGE.as_bytes());
 }
 
 #[test]
@@ -178,7 +189,7 @@ exit 0
 
         let common = common_rc_body();
         let script = temp.path().join("nested.sh");
-        std::fs::write(&script, format!("{common}\n_sgpt_tunnel_ssh \"$@\"\n")).unwrap();
+        std::fs::write(&script, format!("{common}\nsgpt ssh \"$@\"\n")).unwrap();
 
         let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
         Self {
